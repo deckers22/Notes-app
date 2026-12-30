@@ -1,6 +1,8 @@
 package com.deckers22.notes.editor
 
-data class TextSnapshot(val text: String, val cursor: Int)
+import com.deckers22.notes.data.Formatting
+
+data class TextSnapshot(val text: String, val cursor: Int, val formatting: Formatting = Formatting.NONE)
 
 /**
  * Undo/redo history for a text field. Single-character edits of the same kind that follow
@@ -25,7 +27,7 @@ class UndoManager(
 
     /** Call on every change of the field, including cursor-only moves. */
     fun onChanged(new: TextSnapshot) {
-        if (new.text == current.text) {
+        if (new.text == current.text && new.formatting == current.formatting) {
             current = new
             return
         }

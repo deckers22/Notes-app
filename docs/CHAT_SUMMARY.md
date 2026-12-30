@@ -1,7 +1,8 @@
 # Chat summary
 
 Running summary of the conversation, kept lean so a new chat can pick up from here.
-Branch: `ccr-fa459b3f-faju4j` (continues the work from `ccr-08fb97d1-3amr84`).
+Branch: `rich-text` (continues from `ccr-fa459b3f-faju4j`, which continues from
+`ccr-08fb97d1-3amr84`). `main` still only holds an empty README.
 
 ## Request
 
@@ -29,6 +30,9 @@ Session 2 choices:
 | Checklist | A note can be switched between text and checklist (editor menu) |
 | Ticked items | Stay in place, struck through |
 | Phone test | Not tried on a phone yet |
+
+Session 3 (other Claude account, 2026-12-30): the user has installed an APK on the phone and
+asked for bold, italic and underline.
 
 ## Assumptions made
 
@@ -58,6 +62,20 @@ Session 2 (backup and checklists):
   are dropped. Switching starts a fresh undo history.
 - Items are added with Enter or "Add item", removed with the X; no drag-to-reorder.
 
+Session 3 (bold/italic/underline):
+
+- Works in the note text, not in titles or checklists. Turning a formatted note into a
+  checklist removes the formatting, after a confirmation.
+- Buttons sit below the text. With a selection they change it; without one they apply to
+  what is typed next. Undo/redo covers formatting.
+- The note text stays plain; formatting is a separate `formatting` column (e.g. `b0-4;bi10-12`),
+  encrypted for hidden notes. Database version 3. Backups carry it as an extra field; the
+  backup format version is unchanged, so old backups import and old apps ignore the field.
+- Copy/paste takes plain text only.
+- Signing: GitHub used a new debug key for every build, so no APK could update an installed
+  one. The workflow now uses the secret `NOTES_KEYSTORE` (base64 PKCS12, alias `notes`).
+  The repo is public: never commit the key. Losing it means a reinstall (backup first).
+
 ## State
 
 - v1 implemented: list, editor, hidden notes, trash, settings (see `README.md`).
@@ -74,9 +92,14 @@ Session 2 (backup and checklists):
   the new screens (checklist editor, backup dialogs, file picker) compile but have not been
   seen running. The APK also comes out of GitHub Actions (`.github/workflows/build.yml`).
 
+- Session 3: version 1.2. The cloud session had no Android SDK or package access, so the
+  full build and tests run in GitHub Actions only. The database upgrade (2 to 3) and the
+  formatting buttons have not been seen running on a device.
+
 ## Next step
 
-- The user tries the APK on a phone and reports problems; then picks the next idea.
+- The user adds the `NOTES_KEYSTORE` secret, exports a backup, uninstalls the old app once,
+  installs the newly signed APK and imports the backup. Later versions install as updates.
 
 ## To do (asked by the user, not built yet)
 

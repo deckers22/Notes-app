@@ -13,8 +13,21 @@ android {
         applicationId = "com.deckers22.notes"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
+    }
+
+    // Android only installs an update over the app when both have the same signature. GitHub
+    // makes a new debug key for every build, so the workflow passes in a fixed one.
+    val fixedKeystore = System.getenv("NOTES_KEYSTORE_FILE")
+    if (!fixedKeystore.isNullOrEmpty()) {
+        signingConfigs.getByName("debug") {
+            storeFile = file(fixedKeystore)
+            storeType = "pkcs12"
+            storePassword = "notes-app"
+            keyAlias = "notes"
+            keyPassword = "notes-app"
+        }
     }
 
     buildTypes {

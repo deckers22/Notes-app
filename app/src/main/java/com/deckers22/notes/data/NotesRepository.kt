@@ -30,13 +30,19 @@ class NotesRepository(
         if (!stored.hidden) return stored
         val title = vault.decryptOrNull(stored.title) ?: return null
         val content = vault.decryptOrNull(stored.content) ?: return null
-        return stored.copy(title = title, content = content)
+        // Empty (never encrypted) for plain notes, including all notes from before version 3.
+        val formatting = if (stored.formatting.isEmpty()) "" else vault.decryptOrNull(stored.formatting) ?: return null
+        return stored.copy(title = title, content = content, formatting = formatting)
     }
 
     /** Throws [com.deckers22.notes.security.VaultLockedException] for a hidden note while locked. */
     private fun seal(note: Note): Note =
         if (note.hidden) {
-            note.copy(title = vault.encrypt(note.title), content = vault.encrypt(note.content))
+            note.copy(
+                title = vault.encrypt(note.title),
+                content = vault.encrypt(note.content),
+                formatting = if (note.formatting.isEmpty()) "" else vault.encrypt(note.formatting),
+            )
         } else {
             note
         }

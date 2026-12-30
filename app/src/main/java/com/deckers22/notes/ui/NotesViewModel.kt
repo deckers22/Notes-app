@@ -15,7 +15,9 @@ import com.deckers22.notes.backup.BackupCodec
 import com.deckers22.notes.backup.ImportSummary
 import com.deckers22.notes.data.Checklist
 import com.deckers22.notes.data.ChecklistItem
+import com.deckers22.notes.data.Formatting
 import com.deckers22.notes.data.Note
+import com.deckers22.notes.data.TextStyleFlag
 import com.deckers22.notes.data.plainContent
 import com.deckers22.notes.editor.TextSnapshot
 import com.deckers22.notes.editor.UndoManager
@@ -44,6 +46,26 @@ class EditorState(note: Note, persisted: Boolean) {
 
     var title by mutableStateOf(note.title)
     var content by mutableStateOf(TextFieldValue(note.content, TextRange(note.content.length)))
+
+    /** Bold/italic/underline of [content]; always [Formatting.NONE] for a checklist. */
+    var formatting by mutableStateOf(
+        if (note.checklist) Formatting.NONE else Formatting.decode(note.formatting, note.content.length),
+    )
+
+    /** Styles picked in the toolbar for the next typed text; null: same as the text before the cursor. */
+    var typingFlags by mutableStateOf<Int?>(null)
+
+    /** Styles to show as switched on in the toolbar. */
+    val activeFlags: Int
+        get() {
+            val selection = content.selection
+            return if (selection.collapsed) {
+                typingFlags ?: formatting.flagsAt(selection.start - 1)
+            } else {
+                formatting.commonFlags(selection.min, selection.max)
+            }
+        }
+
     var hidden by mutableStateOf(note.hidden)
     var pinned by mutableStateOf(note.pinned)
     var color by mutableStateOf(note.color)
@@ -60,7 +82,7 @@ class EditorState(note: Note, persisted: Boolean) {
     var closed = false
     var lastSavedAt by mutableStateOf<Long?>(null)
 
-    var history = UndoManager(TextSnapshot(note.content, note.content.length))
+    var history = UndoManager(TextSnapshot(note.content, note.content.length, formatting))
     var canUndo by mutableStateOf(false)
     var canRedo by mutableStateOf(false)
 
@@ -78,6 +100,7 @@ class EditorState(note: Note, persisted: Boolean) {
         createdAt = createdAt,
         updatedAt = updatedAt,
         checklist = checklist,
+        formatting = formatting.encode(),
     )
 }
 
@@ -206,9 +229,15 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onContentChange(value: TextFieldValue) {
         val e = editor ?: return
-        val changed = value.text != e.content.text
+        val old = e.content
+        val changed = value.text != old.text
+        if (changed && !e.checklist) {
+            e.formatting = e.formatting.afterEdit(old.text, value.text, value.selection.end, e.typingFlags)
+        }
+        // The keyboard also reports changes that move nothing; those must not reset the toolbar.
+        if (changed || value.selection != old.selection) e.typingFlags = null
         e.content = value
-        e.history.onChanged(TextSnapshot(value.text, value.selection.start))
+        e.history.onChanged(TextSnapshot(value.text, value.selection.start, e.formatting))
         if (changed) {
             e.dirty = true
             e.textChanged = true
@@ -216,15 +245,33 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Bold/italic/underline button: changes the selection, or else the text typed next. */
+    fun toggleStyle(style: TextStyleFlag) {
+        val e = editor ?: return
+        if (e.checklist) return
+        val selection = e.content.selection
+        if (selection.collapsed) {
+            e.typingFlags = e.activeFlags xor style.bit
+            return
+        }
+        e.formatting = e.formatting.toggle(selection.min, selection.max, style)
+        e.history.onChanged(TextSnapshot(e.content.text, selection.start, e.formatting))
+        e.dirty = true
+        e.textChanged = true
+        e.syncHistoryFlags()
+    }
+
     fun onChecklistChange(items: List<ChecklistItem>) =
         onContentChange(TextFieldValue(Checklist.format(items)))
 
-    /** Switches the open note between plain text and a checklist (one item per line). */
+    /** Switches the open note between text and a checklist (one item per line). Drops the formatting. */
     fun setEditorChecklist(checklist: Boolean) {
         val e = editor ?: return
         if (e.checklist == checklist) return
         val text = if (checklist) Checklist.fromText(e.content.text) else Checklist.toText(e.content.text)
         e.checklist = checklist
+        e.formatting = Formatting.NONE
+        e.typingFlags = null
         e.content = TextFieldValue(text, TextRange(text.length))
         // Undo steps from the other form would not make sense any more: start a new history.
         e.history = UndoManager(TextSnapshot(text, text.length))
@@ -240,6 +287,8 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
     private fun applySnapshot(step: (EditorState) -> TextSnapshot?) {
         val e = editor ?: return
         val snapshot = step(e) ?: return
+        e.formatting = snapshot.formatting
+        e.typingFlags = null
         e.content = TextFieldValue(snapshot.text, TextRange(snapshot.cursor.coerceIn(0, snapshot.text.length)))
         e.dirty = true
         e.textChanged = true

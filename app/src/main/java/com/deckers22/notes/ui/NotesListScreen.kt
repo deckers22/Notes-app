@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.deckers22.notes.data.Checklist
+import com.deckers22.notes.data.Formatting
 import com.deckers22.notes.data.Note
 import com.deckers22.notes.ui.theme.NoteColors
 
@@ -218,6 +220,14 @@ fun transparentTextFieldColors() = TextFieldDefaults.colors(
     disabledIndicatorColor = Color.Transparent,
 )
 
+private fun cardText(note: Note): AnnotatedString {
+    if (note.checklist) return AnnotatedString(Checklist.preview(note.content))
+    val text = note.content.trim()
+    val start = note.content.indexOfFirst { !it.isWhitespace() }.coerceAtLeast(0)
+    val formatting = Formatting.decode(note.formatting, note.content.length)
+    return styledText(text, formatting.slice(start, start + text.length))
+}
+
 /**
  * A note in a list. Tap opens it; a long press opens [menu], whose items should call the
  * given dismiss function. Pass no [menu] for a card without long-press actions.
@@ -231,7 +241,7 @@ fun NoteCard(
     footer: (@Composable () -> Unit)? = null,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    val body = if (note.checklist) Checklist.preview(note.content) else note.content.trim()
+    val body = remember(note) { cardText(note) }
     val container = NoteColors.background(note.color, MaterialTheme.colorScheme.surfaceContainerHigh)
     Box(modifier) {
         Card(

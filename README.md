@@ -7,6 +7,7 @@ A simple, offline Android notes app (Kotlin + Jetpack Compose).
 - **Quick notes** – tap **+** and start typing; empty notes are not kept.
 - **Saving** – a save button in the editor, plus automatic saving when you go back, press
   home, switch apps or turn off the screen.
+- **Bold, italic and underline** in the note text (not in checklists).
 - **Undo / redo** while editing the note text.
 - **Hidden notes** – hide notes behind a PIN. Hidden notes disappear from the main list and
   are stored encrypted (AES-256-GCM). They lock again when the app goes to the background.
@@ -45,7 +46,9 @@ Requires JDK 17 and the Android SDK (API 35).
 ```
 
 Every push also builds a debug APK in GitHub Actions (workflow **Build**, artifact
-`notes-debug-apk`).
+`notes-debug-apk`). Set the repository secret `NOTES_KEYSTORE` (base64 of a PKCS12 keystore,
+alias `notes`, password `notes-app`) so that every APK has the same signature and installs as an
+update; without it each build gets a new key.
 
 ## Project layout
 

@@ -51,10 +51,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.deckers22.notes.data.Checklist
+import com.deckers22.notes.data.Formatting
 import com.deckers22.notes.ui.theme.NoteColors
 import java.text.DateFormat
 import java.util.Date
@@ -77,6 +79,7 @@ fun EditorScreen(vm: NotesViewModel, noteId: String, startHidden: Boolean, onClo
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var menuOpen by remember { mutableStateOf(false) }
+    var confirmChecklist by remember { mutableStateOf(false) }
     var colorPickerOpen by remember { mutableStateOf(false) }
     val background = NoteColors.background(editor?.color ?: 0, MaterialTheme.colorScheme.surface)
 
@@ -123,7 +126,14 @@ fun EditorScreen(vm: NotesViewModel, noteId: String, startHidden: Boolean, onClo
                             )
                             DropdownMenuItem(
                                 text = { Text(if (editor.checklist) "Turn into text" else "Turn into checklist") },
-                                onClick = { menuOpen = false; vm.setEditorChecklist(!editor.checklist) },
+                                onClick = {
+                                    menuOpen = false
+                                    if (editor.formatting == Formatting.NONE) {
+                                        vm.setEditorChecklist(!editor.checklist)
+                                    } else {
+                                        confirmChecklist = true
+                                    }
+                                },
                             )
                             DropdownMenuItem(
                                 text = { Text("Colour") },
@@ -176,19 +186,42 @@ fun EditorScreen(vm: NotesViewModel, noteId: String, startHidden: Boolean, onClo
                         onValueChange = vm::onContentChange,
                         placeholder = { Text("Note") },
                         textStyle = MaterialTheme.typography.bodyLarge,
+                        visualTransformation = FormattingTransformation(editor.formatting),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         colors = transparentTextFieldColors(),
                         modifier = Modifier.fillMaxWidth().weight(1f).focusRequester(contentFocus),
                     )
                 }
-                Text(
-                    text = saveStatus(editor),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    if (!editor.checklist) {
+                        FormattingToolbar(
+                            active = editor.activeFlags,
+                            onToggle = vm::toggleStyle,
+                            modifier = Modifier.padding(start = 4.dp),
+                        )
+                    }
+                    Text(
+                        text = saveStatus(editor),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = if (editor.checklist) TextAlign.Start else TextAlign.End,
+                        modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 6.dp),
+                    )
+                }
             }
         }
+    }
+
+    if (confirmChecklist) {
+        AlertDialog(
+            onDismissRequest = { confirmChecklist = false },
+            title = { Text("Turn into checklist?") },
+            text = { Text("Bold, italic and underline will be removed from this note.") },
+            confirmButton = {
+                TextButton(onClick = { confirmChecklist = false; vm.setEditorChecklist(true) }) { Text("Continue") }
+            },
+            dismissButton = { TextButton(onClick = { confirmChecklist = false }) { Text("Cancel") } },
+        )
     }
 
     if (colorPickerOpen && editor != null) {

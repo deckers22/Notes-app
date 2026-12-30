@@ -1,5 +1,7 @@
 package com.deckers22.notes
 
+import com.deckers22.notes.data.Formatting
+import com.deckers22.notes.data.TextStyleFlag
 import com.deckers22.notes.editor.TextSnapshot
 import com.deckers22.notes.editor.UndoManager
 import org.junit.Assert.assertEquals
@@ -91,6 +93,18 @@ class UndoManagerTest {
         assertFalse(m.canUndo)
         m.type("heXllo")
         assertEquals(TextSnapshot("hello", 2), m.undo())
+    }
+
+    @Test
+    fun formattingChangeIsItsOwnStep() {
+        val m = manager()
+        m.type("a"); m.type("ab")
+        val bold = Formatting.NONE.toggle(0, 2, TextStyleFlag.BOLD)
+        m.onChanged(TextSnapshot("ab", 2, bold))
+        assertEquals(TextSnapshot("ab", 2), m.undo())
+        assertEquals(bold, m.redo()?.formatting)
+        m.undo()
+        assertEquals("", m.undo()?.text)
     }
 
     @Test

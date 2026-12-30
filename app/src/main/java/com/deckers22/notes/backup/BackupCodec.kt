@@ -98,6 +98,7 @@ object BackupCodec {
             .put("pinned", note.pinned)
             .put("color", note.color)
             .put("checklist", note.checklist)
+            .put("formatting", note.formatting)
             .put("createdAt", note.createdAt)
             .put("updatedAt", note.updatedAt)
         note.deletedAt?.let { json.put("deletedAt", it) }
@@ -119,6 +120,7 @@ object BackupCodec {
             updatedAt = updatedAt,
             deletedAt = if (json.isNull("deletedAt")) null else json.getLong("deletedAt"),
             checklist = json.optBoolean("checklist"),
+            formatting = json.optString("formatting"),
         )
     }
 }

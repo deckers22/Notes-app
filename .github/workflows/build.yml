@@ -15,6 +15,18 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      # Secret NOTES_KEYSTORE: the signing key as base64. Without it the APK still builds, but
+      # cannot be installed as an update over an earlier version.
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.NOTES_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/notes.p12"
+            echo "NOTES_KEYSTORE_FILE=$RUNNER_TEMP/notes.p12" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Secret NOTES_KEYSTORE is not set: this APK cannot update an installed app."
+          fi
       - name: Unit tests and debug APK
         run: ./gradlew testDebugUnitTest assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4

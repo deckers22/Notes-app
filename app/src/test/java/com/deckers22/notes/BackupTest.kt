@@ -26,7 +26,7 @@ class BackupTest {
         ),
         Note(
             id = "b", title = "", content = "Geheim \"quoted\" \\ text\nline 2", hidden = true, pinned = false,
-            color = 0, createdAt = 30, updatedAt = 40, deletedAt = 50,
+            color = 0, createdAt = 30, updatedAt = 40, deletedAt = 50, formatting = "b0-6;iu8-12",
         ),
     )
 
