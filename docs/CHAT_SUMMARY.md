@@ -1,8 +1,8 @@
 # Chat summary
 
 Running summary of the conversation, kept lean so a new chat can pick up from here.
-Branch: `rich-text` (continues from `ccr-fa459b3f-faju4j`, which continues from
-`ccr-08fb97d1-3amr84`). `main` still only holds an empty README.
+Branch: `main`. Older work branches, kept as an archive: `rich-text`, `ccr-fa459b3f-faju4j`,
+`ccr-08fb97d1-3amr84`.
 
 ## Request
 
@@ -96,18 +96,16 @@ Session 3 (bold/italic/underline):
   cloud session instead, signed with the user's key (`NOTES_KEYSTORE_FILE` = path of the .p12).
   That needs `dl.google.com`, `repo.maven.apache.org`, `plugins.gradle.org` etc. allowed in the
   Claude network settings; use the preinstalled `gradle` and retry on 429. All 47 unit tests
-  pass. The database upgrade (2 to 3) and the
-  formatting buttons have not been seen running on a device.
+  pass. The user tested it on the
+  phone. The in-place database upgrade (2 to 3) was only checked with a script.
 
 ## Next step
 
-- The user adds the `NOTES_KEYSTORE` secret, exports a backup, uninstalls the old app once,
-  installs the newly signed APK and imports the backup. Later versions install as updates.
-  (Secret added and backup exported on 2026-12-30.)
-- After the user has tested 1.2 on the phone: move the `rich-text` code to `main` (agreed);
-  keep the older branches.
-- On 2026-12-30 GitHub left the build queued for over an hour without a machine; the workflow
-  was switched from `ubuntu-latest` to `ubuntu-24.04` to try to get past that.
+- Done on 2026-12-30: the user installed 1.2 (signed with the permanent key), imported the
+  backup and confirmed that everything works. The code was then moved to `main`.
+- New work starts from `main`. Raise `versionCode` for every new APK and sign it with the
+  user's key (`notes-signing-key.txt`, kept by the user), so it installs as an update.
+- Open: GitHub Actions left builds queued on 2026-12-30 without starting them; cause unknown.
 
 ## To do (asked by the user, not built yet)
 
