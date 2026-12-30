@@ -92,8 +92,11 @@ Session 3 (bold/italic/underline):
   the new screens (checklist editor, backup dialogs, file picker) compile but have not been
   seen running. The APK also comes out of GitHub Actions (`.github/workflows/build.yml`).
 
-- Session 3: version 1.2. The cloud session had no Android SDK or package access, so the
-  full build and tests run in GitHub Actions only. The database upgrade (2 to 3) and the
+- Session 3: version 1.2. GitHub never started the build (cause unknown), so it was built in the
+  cloud session instead, signed with the user's key (`NOTES_KEYSTORE_FILE` = path of the .p12).
+  That needs `dl.google.com`, `repo.maven.apache.org`, `plugins.gradle.org` etc. allowed in the
+  Claude network settings; use the preinstalled `gradle` and retry on 429. All 47 unit tests
+  pass. The database upgrade (2 to 3) and the
   formatting buttons have not been seen running on a device.
 
 ## Next step
